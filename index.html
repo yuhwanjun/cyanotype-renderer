@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>시아노타입 네거티브 렌더러</title>
+<meta name="claude:search" content="움직이는 3D 장면을 실시간으로 시아노타입(청사진) 네거티브로 인화하는 WebGL 도구. 해조류, 해파리, X선 물고기, 톱니 장치 또는 내 GLB·사진·영상을 올리고 감광액, 노출, 광원, 잔상, 토닝을 바꾸며 노광과 수세 과정을 재현한다. 프러시안 블루 인화면이 붓질한 종이 위에 놓인 모습이며, 아래에 원리와 three.js 사용법이 있다. Cyanotype photogram shader, blueprint renderer.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hahmlet:wght@500;600&family=IBM+Plex+Sans+KR:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="demo/style.css">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"}}</script>
+</head>
+<body>
+<main class="studio" id="studio">
+  <canvas id="view" tabindex="0" aria-label="실시간 시아노타입 인화면. 끌거나 화살표 키로 피사체를 돌립니다."></canvas>
+  <div class="plate" id="plate"><p id="note" role="status">인화지를 준비하는 중</p></div>
+  <form class="panel" id="panel" autocomplete="off">
+    <h1>시아노타입 네거티브 렌더러</h1>
+    <p class="lead">3D 장면을 자외선 차단막으로 보고, 그 그림자를 감광지에 실시간으로 인화합니다.</p>
+
+    <fieldset><legend>피사체</legend><div class="seg" id="subject"></div>
+      <label class="file" for="file">내 GLB, 사진, 영상 열기<input id="file" type="file" accept=".glb,image/*,video/*"></label></fieldset>
+    <fieldset><legend>인화 방식</legend><div class="seg" id="mode"></div></fieldset>
+
+    <div class="row"><button type="button" class="main" id="process">직접 인화해 보기</button><button type="button" id="play" aria-pressed="true">멈춤</button></div>
+
+    <figure>
+      <svg id="curve" height="132" role="img" aria-label="선택한 감광액의 노광량 대비 농도 곡선"></svg>
+      <figcaption id="reading">인화면에 포인터를 올리면 그 지점의 농도를 잽니다.</figcaption>
+    </figure>
+    <label class="select" for="emulsion">감광액<select id="emulsion"></select></label>
+    <div id="sliders"></div>
+    <details id="more"><summary>토닝, 종이, 빛 세부 조절</summary><div id="extra"></div></details>
+    <fieldset><legend>보이는 단계</legend><div class="seg" id="stage"></div></fieldset>
+    <button type="button" class="plain" id="reset">처음 값으로</button>
+  </form>
+</main>
+
+<section class="blue">
+  <div class="wrap">
+    <h2>색을 입히지 않고 빛을 계산합니다</h2>
+    <p class="intro">흔한 시아노타입 필터는 밝기를 파란 그러데이션에 대응시킵니다. 이 렌더러는 물체가 자외선을 얼마나 막는지부터 계산하므로, 겹친 막은 더 희어지고 종이에서 뜬 부분은 번지며 움직인 것은 잔상으로 남습니다.</p>
+    <ol class="steps">
+      <li><img src="demo/img/stage-film.webp" width="760" height="877" alt="해파리의 자외선 투과상. 두꺼운 곳일수록 검다."><h3>필름</h3><p>물체를 지나는 빛의 경로를 더해 광학 농도를 구합니다. 닫힌 입체는 두께를 정확히 적분하고, 얇은 막은 비스듬할수록 진해집니다.</p></li>
+      <li><img src="demo/img/stage-exposure.webp" width="760" height="877" alt="노광량. 종이에서 먼 부분의 윤곽이 흐리다."><h3>노광</h3><p>종이에서 떨어진 높이와 광원 크기로 반그림자를 만들고, 시간에 따라 종이에 쌓습니다.</p></li>
+      <li><img src="demo/img/stage-density.webp" width="760" height="877" alt="특성곡선을 거친 농도. 희미한 부분이 배경에 묻힌다."><h3>농도</h3><p>실제 감광지를 측정한 특성곡선을 통과합니다. 약한 그림자는 배경에 묻히고 짙은 부분만 남습니다.</p></li>
+      <li><img src="demo/img/stage-print.webp" width="760" height="877" alt="완성된 청색 인화. 종이결과 번짐이 보인다."><h3>인화</h3><p>프러시안 블루의 흡수 스펙트럼으로 색을 계산하고 종이결, 붓질, 물에 번진 안료를 더합니다.</p></li>
+    </ol>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <h2>파란색은 물에서 나옵니다</h2>
+    <p class="intro">‘직접 인화해 보기’를 누르면 이 순서가 그대로 진행됩니다. 빛을 너무 많이 받은 배경은 오히려 옅어졌다가, 수세와 산화를 거치며 가장 깊은 청색이 됩니다.</p>
+    <ol class="steps">
+      <li><img src="demo/img/print-coat.webp" width="760" height="877" alt="노란 감광액을 붓으로 바른 종이"><h3>도포</h3><p>구연산철암모늄과 페리시안화칼륨을 바른 종이는 황록색입니다.</p></li>
+      <li><img src="demo/img/print-expose.webp" width="760" height="877" alt="노광 중인 종이. 밝은 부분은 노랗고 배경은 옅은 회청색"><h3>노광</h3><p>자외선이 철을 환원해 청색이 생기고, 과노광된 곳은 무색의 프러시안 화이트로 바뀝니다.</p></li>
+      <li><img src="demo/img/print-wash.webp" width="760" height="877" alt="위쪽부터 노란 감광액이 씻겨 나가는 종이"><h3>수세</h3><p>반응하지 않은 노란 감광액이 씻겨 나가고 종이의 흰색이 드러납니다.</p></li>
+      <li><img src="demo/img/print-done.webp" width="760" height="877" alt="짙은 청색으로 완성된 인화"><h3>산화</h3><p>프러시안 화이트가 공기 중에서 다시 청색으로 돌아오며 암부가 깊어집니다.</p></li>
+    </ol>
+  </div>
+</section>
+
+<section class="blue">
+  <div class="wrap split">
+    <div>
+      <h2>기존 three.js 장면에 한 줄로</h2>
+      <p>렌더 호출만 바꾸면 됩니다. 스키닝, 모프, 인스턴싱으로 움직이는 메시도 그대로 인화되고, 사진·영상·캔버스 텍스처도 쓸 수 있습니다.</p>
+      <p>WebGL 2와 부동소수점 렌더 타깃이 필요합니다. WebGPURenderer는 아직 지원하지 않습니다.</p>
+    </div>
+    <div class="code"><button type="button" id="copy">복사</button><pre><code id="snippet">import { CyanotypeRenderer } from 'cyanotype-renderer';
+
+const cyanotype = new CyanotypeRenderer(renderer, {
+  mode: 'photogram',     // 'negative' | 'positive'
+  emulsion: 'gelatin',
+  lightSize: 1,          // 광원 지름(도). 클수록 번짐
+  persistence: 0.06,     // 잔상(초)
+});
+
+// 속이 찬 유리: 단위 길이당 농도
+glass.userData.cyanotype = { kind: 'solid', density: 1.5 };
+// 얇은 잎: 한 겹당 농도
+leaf.userData.cyanotype = { kind: 'shell', density: 0.8 };
+
+renderer.setAnimationLoop(() => {
+  cyanotype.render(scene, camera, dt);
+});</code></pre></div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <h2>근거로 삼은 자료</h2>
+    <ul class="sources">
+      <li><a href="https://www.mikeware.co.uk/downloads/-Cyanomicon.pdf">Mike Ware, Cyanomicon (2014)</a><span>감광액 5종의 특성곡선, 노광역, 프러시안 화이트 반전, 토닝</span></li>
+      <li><a href="https://arxiv.org/abs/2307.03883">Prussian blue 흡수 분광 연구, arXiv 2307.03883 (2023)</a><span>주 흡수대 1.68 eV, 반치폭 0.80 eV</span></li>
+      <li><a href="https://www.nhm.ac.uk/discover/anna-atkins-cyanotypes-the-first-book-of-photographs">런던 자연사박물관, Anna Atkins</a><span>표본을 유리로 눌러 인화한 포토그램 방식</span></li>
+    </ul>
+    <p class="small">측정값이 아닌 부분도 있습니다. 400 nm 부흡수대의 세기, 토닝 색, 종이 질감, 번짐의 세기는 눈으로 맞춘 근사치입니다.</p>
+  </div>
+</section>
+<script type="module" src="demo/main.js"></script>
+</body>
+</html>

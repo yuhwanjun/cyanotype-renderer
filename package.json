@@ -1,0 +1,31 @@
+{
+  "name": "cyanotype-renderer",
+  "version": "0.1.0",
+  "description": "Real-time cyanotype (photogram and negative) renderer for three.js, driven by UV transmission and measured emulsion curves",
+  "keywords": ["three", "threejs", "webgl", "shader", "cyanotype", "blueprint", "photogram", "npr", "postprocessing"],
+  "license": "MIT",
+  "author": "yuhwanjun (https://github.com/yuhwanjun)",
+  "homepage": "https://yuhwanjun.github.io/cyanotype-renderer/",
+  "repository": { "type": "git", "url": "git+https://github.com/yuhwanjun/cyanotype-renderer.git" },
+  "bugs": "https://github.com/yuhwanjun/cyanotype-renderer/issues",
+  "type": "module",
+  "sideEffects": false,
+  "types": "./src/index.d.ts",
+  "exports": {
+    ".": { "types": "./src/index.d.ts", "default": "./src/index.js" }
+  },
+  "files": ["src"],
+  "scripts": {
+    "dev": "vite",
+    "test": "node --test \"test/*.test.js\"",
+    "test:types": "tsc -p test/tsconfig.json",
+    "prepublishOnly": "npm test && npm run test:types"
+  },
+  "peerDependencies": { "three": ">=0.170.0" },
+  "devDependencies": {
+    "@types/three": "0.187.0",
+    "three": "0.187.0",
+    "typescript": "^5.9.0",
+    "vite": "^7.0.0"
+  }
+}

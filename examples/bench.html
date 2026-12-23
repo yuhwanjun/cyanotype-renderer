@@ -1,0 +1,28 @@
+<!DOCTYPE html><meta charset="utf-8"><title>Cyanotype scene harness</title>
+<style>html,body{margin:0;height:100%;overflow:hidden}canvas{display:block}</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js"}}</script>
+<body><script type="module">
+import * as THREE from 'three';
+import { CyanotypeRenderer } from '../src/index.js';
+import { SPECIMENS } from '../demo/scenes.js';
+// Deterministic harness used by the visual checks: window.shot({scene, t, ...options}).
+const renderer = new THREE.WebGLRenderer({ preserveDrawingBuffer: true });
+document.body.append(renderer.domElement);
+renderer.setPixelRatio(devicePixelRatio); renderer.setSize(innerWidth, innerHeight);
+const cy = new CyanotypeRenderer(renderer, { coat: { x: 40, y: 40, width: innerWidth - 80, height: innerHeight - 80 } });
+const made = {};
+window.THREE = THREE; window.cy = cy; window.renderer = renderer;
+window.setup = (name) => made[name] ||= (() => {
+  const s = SPECIMENS[name](); const scene = new THREE.Scene(); scene.add(s.root);
+  const key = new THREE.DirectionalLight(0xffffff, 3.2); key.position.set(-3, 4, 6); scene.add(key, new THREE.AmbientLight(0xffffff, .5));
+  const cam = new THREE.PerspectiveCamera(2 * Math.atan(s.height / 2 / s.view.distance * 1.18) * 57.2958, innerWidth / innerHeight, .1, 100);
+  cam.position.set(0, Math.sin(s.view.tilt) * s.view.distance, Math.cos(s.view.tilt) * s.view.distance); cam.lookAt(0, 0, 0);
+  return { ...s, scene, cam };
+})();
+window.shot = ({ scene, t = 4, frames = 1, ...o }) => {
+  const s = setup(scene); cy.set(o);
+  for (let i = frames - 1; i >= 0; i--) { s.update(t - i / 60); cy.render(s.scene, s.cam, 1 / 60); }
+  return renderer.info.programs.map((p) => p.diagnostics).filter(Boolean);
+};
+window.ready = true;
+</script></body>
