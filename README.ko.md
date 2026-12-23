@@ -6,7 +6,7 @@
 
 three.js 장면, 사진, 영상을 실시간으로 시아노타입 네거티브로 인화하는 WebGL 2 렌더러입니다. 색상 필터가 아니라 자외선 투과, 노광, 특성곡선, 안료 스펙트럼을 차례로 계산합니다. 이론과 출처는 [docs/RESEARCH.ko.md](docs/RESEARCH.ko.md)에 있습니다.
 
-[데모 열기](https://yuhwanjun.github.io/cyanotype-renderer/)
+[데모 열기](https://yuhwanjun.github.io/cyanotype-renderer/) (영문)
 
 ## 설치
 

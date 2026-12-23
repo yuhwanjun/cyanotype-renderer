@@ -6,7 +6,7 @@ English | [한국어](README.ko.md)
 
 Prints a three.js scene, photo or video as a cyanotype negative, in real time (WebGL 2). It is not a blue colour filter: it computes ultraviolet transmission, exposure, a measured emulsion curve and the pigment's spectrum, in that order. The theory and sources are in [docs/RESEARCH.md](docs/RESEARCH.md).
 
-[Open the demo](https://yuhwanjun.github.io/cyanotype-renderer/) (page text in Korean)
+[Open the demo](https://yuhwanjun.github.io/cyanotype-renderer/)
 
 ## Install
 

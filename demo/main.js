@@ -6,21 +6,21 @@ const $ = (id) => document.getElementById(id);
 const canvas = $('view'); const plate = $('plate'); const studio = $('studio');
 const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-const SUBJECTS = { algae: '해조류', jellyfish: '해파리', fishes: '물고기', movement: '톱니 장치' };
-const MODES = { photogram: '포토그램', negative: '네거티브', positive: '포지티브' };
-const STAGES = { film: '필름', exposure: '노광', density: '농도', print: '인화' };
-const PAPERS = { gelatin: '전통식, 젤라틴 사이징 종이', herschel: '전통식, Herschel 1842', newAcid: '신식, 산 현상', newWater: '신식, 물 현상', dichromate: '신식, 중크롬산 첨가 (암부 반전)' };
+const SUBJECTS = { algae: 'Algae', jellyfish: 'Jellyfish', fishes: 'Fish', movement: 'Clockwork' };
+const MODES = { photogram: 'Photogram', negative: 'Negative', positive: 'Positive' };
+const STAGES = { film: 'Film', exposure: 'Exposure', density: 'Density', print: 'Print' };
+const PAPERS = { gelatin: 'Classic, gelatin-sized paper', herschel: 'Classic, Herschel 1842', newAcid: 'New, acid developed', newWater: 'New, water developed', dichromate: 'New, dichromate (shadows reverse)' };
 const pct = (v) => `${Math.round(v * 100)}%`;
 const SLIDERS = [
-  ['exposure', '노출', -4, 3, .1, (v) => `${v > 0 ? '+' : ''}${v.toFixed(1)}스톱`],
-  ['lightSize', '광원 크기', 0, 20, .1, (v) => `${v.toFixed(1)}°`],
-  ['tilt', '빛 기울기', -1, 1, .01, (v) => `${Math.round(Math.atan(v) * 57.3)}°`],
-  ['persistence', '잔상', 0, 3, .01, (v) => `${v.toFixed(2)}초`],
-  ['opacity', '차단 농도', .2, 3, .01, (v) => `×${v.toFixed(2)}`],
-  ['bleach', '알칼리 표백', 0, 1, .01, pct],
-  ['tannin', '홍차 토닝', 0, 1, .01, pct],
-  ['grain', '종이결', 0, 2, .01, pct],
-  ['bleed', '물 번짐', 0, 1.5, .01, pct],
+  ['exposure', 'Exposure', -4, 3, .1, (v) => `${v > 0 ? '+' : ''}${v.toFixed(1)} stops`],
+  ['lightSize', 'Light size', 0, 20, .1, (v) => `${v.toFixed(1)}°`],
+  ['tilt', 'Light tilt', -1, 1, .01, (v) => `${Math.round(Math.atan(v) * 57.3)}°`],
+  ['persistence', 'Afterimage', 0, 3, .01, (v) => `${v.toFixed(2)} s`],
+  ['opacity', 'UV density', .2, 3, .01, (v) => `×${v.toFixed(2)}`],
+  ['bleach', 'Alkali bleach', 0, 1, .01, pct],
+  ['tannin', 'Tea toning', 0, 1, .01, pct],
+  ['grain', 'Paper grain', 0, 2, .01, pct],
+  ['bleed', 'Bleeding', 0, 1.5, .01, pct],
 ];
 const START = { subject: 'jellyfish', mode: 'photogram', stage: 'print', emulsion: 'gelatin', tilt: 0, ...Object.fromEntries(SLIDERS.filter((s) => s[0] in DEFAULTS).map((s) => [s[0], DEFAULTS[s[0]]])) };
 let state = { ...START };
@@ -30,7 +30,7 @@ try {
   renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
   cy = new CyanotypeRenderer(renderer);
 } catch (e) {
-  $('note').textContent = '이 브라우저에서는 WebGL 2 부동소수점 렌더링을 쓸 수 없습니다.';
+  $('note').textContent = 'This browser cannot render to floating-point WebGL 2 targets.';
   throw e;
 }
 
@@ -113,33 +113,33 @@ function apply() {
 // ---- printing by hand ---------------------------------------------------
 const note = (t) => { $('note').textContent = t; };
 let slow = 1; let job = 0;
-function live() { job++; slow = 1; cy.live(); note(''); $('process').textContent = '직접 인화해 보기'; dirty = true; }
+function live() { job++; slow = 1; cy.live(); note(''); $('process').textContent = 'Make a print'; dirty = true; }
 $('process').onclick = async () => {
   if (cy.phase !== 'live') { live(); return; }
   const id = ++job;
   state.stage = 'print'; apply();
   if (innerWidth <= 860) canvas.scrollIntoView({ block: 'start', behavior: still ? 'auto' : 'smooth' });
-  $('process').textContent = '실시간으로 돌아가기';
+  $('process').textContent = 'Back to live view';
   slow = .05; // the specimen has to lie almost still, like a real one
-  cy.coat(); note('감광액을 바른 종이');
+  cy.coat(); note('Freshly coated paper');
   await new Promise((r) => { setTimeout(r, 1300); });
   if (id !== job) return;
-  note('노광 중: 햇빛에 청색이 올라옵니다'); await cy.expose();
+  note('Exposing: blue builds up in the light'); await cy.expose();
   if (id !== job) return;
-  note('수세 중: 노란 감광액이 씻겨 나갑니다'); const done = cy.wash();
-  setTimeout(() => { if (id === job && cy.phase === 'washing') note('산화 중: 청색이 깊어집니다'); }, 5200);
+  note('Washing: yellow sensitizer rinses out'); const done = cy.wash();
+  setTimeout(() => { if (id === job && cy.phase === 'washing') note('Oxidizing: the blue deepens'); }, 5200);
   await done;
-  if (id === job) note('완성된 인화');
+  if (id === job) note('Finished print');
 };
 let playing = !still;
-const setPlay = (v) => { playing = v; $('play').textContent = v ? '멈춤' : '움직이기'; $('play').setAttribute('aria-pressed', v); };
+const setPlay = (v) => { playing = v; $('play').textContent = v ? 'Pause' : 'Play'; $('play').setAttribute('aria-pressed', v); };
 $('play').onclick = () => { setPlay(!playing); flat?.video?.[playing ? 'play' : 'pause'](); };
 
 // ---- own files ----------------------------------------------------------
 $('file').onchange = async (e) => {
   const f = e.target.files[0]; e.target.value = '';
   if (!f) return;
-  live(); note('파일을 여는 중');
+  live(); note('Opening the file');
   try {
     let next;
     if (/\.glb$/i.test(f.name)) next = await openModel(f);
@@ -150,7 +150,7 @@ $('file').onchange = async (e) => {
     state.subject = 'file';
     if (next.texture && state.mode === 'photogram') state.mode = 'positive';
     show(next); apply(); note('');
-  } catch (err) { console.error(err); note('열 수 없는 파일입니다. GLB, 사진, 영상을 골라 주세요.'); }
+  } catch (err) { console.error(err); note('Could not open that file. Choose a GLB, photo or video.'); }
 };
 async function openModel(f) {
   const { GLTFLoader } = await import('three/addons/loaders/GLTFLoader.js');
@@ -198,11 +198,11 @@ function drawCurve() {
   const m = reading && { x: X(THREE.MathUtils.clamp(reading.logH, LO, HI)), y: Y(reading.density) };
   svg.innerHTML = [0, .5, 1, 1.5].map((d) => `<line x1="28" x2="${w - 6}" y1="${Y(d)}" y2="${Y(d)}" stroke="#d5dde2"/><text x="0" y="${Y(d) + 4}">${d}</text>`).join('')
     + [-3, -2, -1, 0].map((l) => `<text x="${X(l)}" y="${h - 6}" text-anchor="middle">${l}</text>`).join('')
-    + `<text x="34" y="${Y(1.5) - 5}">농도</text><text x="${w - 6}" y="${Y(0) - 6}" text-anchor="end">log 노광량</text>`
+    + `<text x="34" y="${Y(1.5) - 5}">Density</text><text x="${w - 6}" y="${Y(0) - 6}" text-anchor="end">log exposure</text>`
     + Object.keys(paths).filter((k) => k !== state.emulsion).map((k) => `<path d="${line(k)}" fill="none" stroke="#c3ced6" stroke-width="1.2"/>`).join('')
     + `<path d="${line(state.emulsion)}" fill="none" stroke="#0d4a86" stroke-width="2.4"/>`
     + (m ? `<line x1="${m.x}" x2="${m.x}" y1="${Y(1.6)}" y2="${Y(0)}" stroke="#c8541c"/><circle cx="${m.x}" cy="${m.y}" r="5" fill="#c8541c" stroke="#fff" stroke-width="2"/>` : '');
-  $('reading').textContent = reading ? `log 노광량 ${reading.logH.toFixed(2)}, 농도 ${reading.density.toFixed(2)}` : '인화면에 포인터를 올리면 그 지점의 농도를 잽니다.';
+  $('reading').textContent = reading ? `log exposure ${reading.logH.toFixed(2)}, density ${reading.density.toFixed(2)}` : 'Point at the print to measure its density.';
 }
 
 // ---- loop ---------------------------------------------------------------
@@ -239,7 +239,7 @@ function start(saved) {
   requestAnimationFrame(tick);
 }
 const curveWatch = new ResizeObserver(drawCurve); curveWatch.observe($('curve'));
-$('copy').onclick = async (e) => { try { await navigator.clipboard.writeText($('snippet').textContent); e.target.textContent = '복사됨'; } catch { getSelection().selectAllChildren($('snippet')); e.target.textContent = '선택됨'; } };
+$('copy').onclick = async (e) => { try { await navigator.clipboard.writeText($('snippet').textContent); e.target.textContent = 'Copied'; } catch { getSelection().selectAllChildren($('snippet')); e.target.textContent = 'Selected'; } };
 const hot = window.claude?.hot;
 hot?.snapshot?.(() => state);
 if (hot?.ready) hot.ready(start); else start(hot?.data);
